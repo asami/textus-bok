@@ -1,5 +1,13 @@
 # Textus BoK Development Strategy
 
+## Commons release boundary — 2026-11-15
+
+The December 11 milestone is a team-restricted read-only Web application over knowledge extracted and reviewed privately from eligible 2026 mail.
+The [owner delivery plan](../phase/commons-demo-delivery-plan.md) defines the selected pre-release work and later extensions.
+Participant update/approval screens, the complete S1 update pipeline and new integration of both knowledge sources are outside the initial release.
+Use private properties and storage for real configuration, originals, personal information and secrets.
+Existing numbered Phase/checklist states and independent work remain unchanged. Additional Studio development/new integration remains on hold; Commons can consume shared contracts without requiring it.
+
 ## Purpose
 
 Textus BoK owns BoK terminology, component-existence knowledge, source
@@ -128,3 +136,9 @@ Release-only residuals from Phases 1–5 are intentionally deferred in
 `docs/phase/deferred-release-work.md`. They remain outside active feature
 phases until a release-readiness phase explicitly takes ownership; the Phase 7
 series does not implicitly admit them.
+
+## Commons owner workstream — 2026-11-15
+
+The [bounded owner plan](../phase/commons-demo-delivery-plan.md) defines CD-BOK tasks, dependencies, target dates and acceptance for the December 11 team-restricted reference Web.
+The [Commons register](../../../../Project2026/nict-knowledgehub-commons/docs/strategy/related-project-tracking.md) tracks cross-project handoffs. Workbench owns Information lifecycle, CNCF physical persistence and the NICT foundation common application composition; existing Hub API placement is bound explicitly before changes.
+This workstream is planned and unstarted. Existing numbered Phase states, checkboxes, active work and Studio hold remain unchanged.
