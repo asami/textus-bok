@@ -4,7 +4,15 @@ import sbt.Keys.*
 
 lazy val projectIdentityEvidence = settingKey[CozyProjectIdentityEvidence]("Admitted project.yaml component identity evidence")
 
-lazy val root = project
+lazy val cncfSourceRoot = sys.env.get("TEXTUS_BOK_CNCF_SOURCE_ROOT").map { value =>
+  val directory = file(value)
+  require(value.nonEmpty && directory.isAbsolute && (directory / "build.sbt").isFile,
+    "TEXTUS_BOK_CNCF_SOURCE_ROOT must name an absolute CNCF checkout containing build.sbt")
+  directory.getCanonicalFile
+}
+
+lazy val root = {
+  val bok = Project("root", file("."))
   .in(file("."))
   .enablePlugins(org.goldenport.cozy.CozyPlugin)
   .settings(
@@ -42,3 +50,37 @@ lazy val root = project
       cozyProjectMetadata.value.mapUnder("packaging.car.manifest_metadata") ++
         ProjectYamlBuild.manifestMetadata(projectIdentityEvidence.value)
   )
+
+  cncfSourceRoot match {
+    case None => bok
+    case Some(sourceroot) =>
+      val cncf = RootProject(sourceroot.toURI)
+      bok.dependsOn(cncf % "compile->compile;test->compile").settings(
+        cncf / Compile / exportJars := true,
+        libraryDependencies ~= (_.filterNot(module =>
+          module.organization == "org.goldenport" &&
+            Set("goldenport-cncf", "goldenport-cncf_3").contains(module.name)
+        ).map(_.exclude("org.goldenport", "goldenport-cncf_3"))),
+        dependencyOverrides ~= (_.filterNot(module =>
+          module.organization == "org.goldenport" &&
+            Set("goldenport-cncf", "goldenport-cncf_3").contains(module.name)
+        )),
+        // Cozy reads the runtime descriptor from update.allFiles, not the
+        // inter-project classpath. Supply the actual source-built artifact.
+        Compile / update := {
+          val report = (Compile / update).value
+          val jar = (cncf / Compile / packageBin).value
+          val producedartifact = (cncf / Compile / packageBin / artifact).value
+          val module = (cncf / projectID).value
+            .withName("goldenport-cncf_" + (cncf / scalaBinaryVersion).value)
+            .withCrossVersion(CrossVersion.disabled)
+          val contribution = sbt.librarymanagement.ModuleReport(module, Vector(producedartifact -> jar), Vector.empty)
+          report.withConfigurations(report.configurations.map { configuration =>
+            if (configuration.configuration.name == "compile")
+              configuration.withModules(configuration.modules :+ contribution)
+            else configuration
+          })
+        }
+      )
+  }
+}

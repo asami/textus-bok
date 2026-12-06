@@ -28,6 +28,22 @@ Canonical script roles are:
 
 Generated Scala sources are written under `target/scala-3.3.8/src_managed/main/scala`.
 
+For joint CNCF/BoK development, set `TEXTUS_BOK_CNCF_SOURCE_ROOT` to an absolute
+CNCF checkout before starting SBT. For the current dedicated Phase 73 worktree:
+
+```sh
+export TEXTUS_BOK_CNCF_SOURCE_ROOT="/private/tmp/cncf-phase73-bok.MGTGzD/cloud-native-component-framework"
+```
+
+BoK then consumes that checkout's root project directly, including its compiled
+JAR and resources, instead of resolving CNCF from Ivy/Maven. CNCF transitive
+artifact duplicates are excluded; other dependencies are unchanged. No
+`publishLocal` is needed. Unset the variable and start a new SBT process to
+restore normal repository resolution. The path selects a checkout, not a branch
+name; keep that checkout on the intended branch and reload after switching it.
+This does not replace the CNCF used by an already-running managed server or
+change CAR packaging policy. See the [source build contract](docs/spec/bok-cncf-source-build-contract.md).
+
 `replaceKnowledgeSource` reads logical metadata through the CNCF resource DSL
 and replaces the complete source generation through SIE's generated
 `KnowledgeFederation` component contract. The CAR ABI dependency and exact
