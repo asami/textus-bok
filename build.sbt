@@ -39,6 +39,7 @@ lazy val root = {
         ),
 
     cozyGeneratorBackend := "cozy",
+    cozyTargetDir := (Compile / sourceManaged).value / "scala",
     cozyDelegateProjectDir := None,
     cozyDelegateCommand := Seq(
       "cozy",
