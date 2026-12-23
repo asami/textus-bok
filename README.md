@@ -7,7 +7,7 @@ Engine and uses that component only through its public component contract.
 Component:
 - artifact: `textus-bok`
 - package: `org.simplemodeling.textus.bok`
-- version: `0.1.0-SNAPSHOT`
+- version: `0.1.0`
 
 ## Development
 

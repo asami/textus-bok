@@ -1,15 +1,15 @@
 subsystem: textus-bok
-version: 0.1.0-SNAPSHOT
+version: 0.1.0
 components:
   - namespace: org.simplemodeling.textus
     id: Bok
-    version: 0.1.0-SNAPSHOT
+    version: 0.1.0
   - namespace: org.simplemodeling.textus
     id: SemanticIntegrationEngine
-    version: 0.2.0-SNAPSHOT
+    version: 0.2.0
   - namespace: org.simplemodeling.textus
     id: Scraper
-    version: 0.1.1-SNAPSHOT
+    version: 0.1.4
 config:
   textus.subsystem.user-mode: standalone
 security:
