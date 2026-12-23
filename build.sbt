@@ -40,11 +40,29 @@ lazy val root = {
 
     cozyGeneratorBackend := "cozy",
     cozyTargetDir := (Compile / sourceManaged).value / "scala",
+    cozyCarDependencies ++= Seq(
+      CarDependency("org.simplemodeling.textus", "SemanticIntegrationEngine", "0.2.0"),
+      CarDependency("org.simplemodeling.textus", "Scraper", "0.1.4")
+    ),
+    Test / unmanagedJars ++= {
+      val runtimeJars = cozyResolvedCarRuntimeJars.value
+      // The federation fixture implements the Scraper binding used by SIE.
+      val scraperApi = runtimeJars.filter(_.getName == "main.jar")
+        .map(_.getParentFile.getParentFile / "spi" / "textus-scraper-api.jar")
+        .find(_.isFile)
+        .getOrElse(sys.error("The published Scraper CAR is missing its component API JAR"))
+      (runtimeJars :+ scraperApi).map(Attributed.blank)
+    },
     cozyDelegateProjectDir := None,
     cozyDelegateCommand := Seq(
       "cozy",
       "--runtime",
       ProjectYamlBuild.requiredValue(cozyProjectMetadata.value, "build.cozyVersion")
+    ),
+    cozyGenerationVersionOverrides += "generation.versions.cncf" -> ProjectYamlBuild.dependencyVersion(
+      cozyProjectMetadata.value,
+      "org.goldenport",
+      "goldenport-cncf"
     ),
     cozyCarName := ProjectYamlBuild.carBaseName(projectIdentityEvidence.value),
     cozyManifestMetadata ++=
