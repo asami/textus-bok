@@ -18,7 +18,7 @@ operations and CNCF MCP projection.
 The original open Phase 10 was split with explicit user approval on 2026-09-10.
 Phase 10 owns P10-01/P10-02: the SIE-independent backend and resident catalog.
 Phase 10.1 owns P10-03/P10-04: catalog-backed public reads/MCP semantics and
-the SimpleModeling.org plus `bok-knowledgehub` representative acceptance. The
+the SimpleModeling.org plus project BoK representative acceptance. The
 split is time-bound, not a change to Phase 7 profile isolation or a
 reasoning-cost-isolation claim.
 
@@ -138,7 +138,7 @@ Administrative source registration, generation replacement, backend selection, r
 The Phase 10 representative acceptance uses two real knowledge sources:
 
 1. the SimpleModeling.org / `simplemodeling-org` glossary generation;
-2. `bok-knowledgehub` generated knowledge.
+2. the generated knowledge of one project BoK.
 
 Both must be admitted into the same Textus BoK process using the in-memory backend and observed through one resident catalog.
 

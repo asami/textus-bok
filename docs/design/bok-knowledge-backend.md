@@ -89,5 +89,5 @@ because SIE is available.
 
 This design covers the private backend and resident storage needed by P10-01
 and P10-02. Public catalog-backed reads, REST/Web/MCP projection, and the real
-SimpleModeling.org plus `bok-knowledgehub` two-source runtime acceptance remain
+SimpleModeling.org plus project BoK two-source runtime acceptance remain
 Phase 10.1 work. Phase 10 does not claim those surfaces or acceptance evidence.

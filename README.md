@@ -4,6 +4,12 @@ Textus BoK is the BoK-domain CAR for terminology and component-existence
 knowledge. It is independent from the generic Textus Semantic Integration
 Engine and uses that component only through its public component contract.
 
+Textus has three stages: Information, Idea and Fact. A person confirms Information in the
+Textus Knowledge Workbench. Ideas are the abstraction over Information, BoK terms and
+Entities. [Textus Fact Lens](https://github.com/asami/textus-fact-lens) provides Facts made
+from the joined Ideas. Textus BoK is the owner of the terms. Making Ideas from them and
+passing these to the Textus Semantic Integration Engine is planned and not implemented.
+
 Component:
 - artifact: `textus-bok`
 - package: `org.simplemodeling.textus.bok`
