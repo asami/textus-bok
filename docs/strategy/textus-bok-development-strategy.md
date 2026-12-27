@@ -50,6 +50,7 @@ guidance belongs to Textus CBD Support.
 14. Phase 9: Knowledge Map MCP Publication
 15. Phase 10: Resident Multi-BoK In-Memory Catalog
 16. Phase 10.1: Catalog-Backed BoK Reads and MCP Two-Source Acceptance
+17. Phase 11: Term Idea Handover to SIE
 
 ## Current Priority
 
@@ -125,6 +126,14 @@ packages SIE, BoK, and Scraper as sibling CARs; SIE is non-MCP and Scraper
 closes SIE's required dependency. Neither Phase required CNCF Phase 73, TKE
 Phase 2, or BoK Phase 7.5 as a start gate. Any later Cozy or CNCF gap requires
 a separate handoff.
+
+Phase 11 was planned on 2026-12-25 and is unstarted. Textus BoK makes the Ideas
+for its terms and passes them to Textus SIE, which joins them with the Ideas for
+Information and Entities. An Idea is the common abstraction over the three. See
+the [plan](../phase/phase-11.md), its [checklist](../phase/phase-11-checklist.md)
+and the [note](../notes/term-ideas.md). It waits for CNCF Phase 114 Stage 3 and
+SIE Phase 8. The default `memory` backend, Phase 7.5 and the Commons delivery
+plan are unchanged.
 
 Phase 59.7 completion record: DOC-07 adds one additive, value-only semantic
 metadata projection for the five existing semantic reads. It preserves source
