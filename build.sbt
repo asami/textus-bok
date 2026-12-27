@@ -57,6 +57,8 @@ lazy val root = {
       val cncf = RootProject(sourceroot.toURI)
       bok.dependsOn(cncf % "compile->compile;test->compile").settings(
         cncf / Compile / exportJars := true,
+        // Keep SemanticDB metadata under the target for this external source root.
+        cncf / Compile / scalacOptions ++= Seq("-sourceroot", sourceroot.getAbsolutePath),
         libraryDependencies ~= (_.filterNot(module =>
           module.organization == "org.goldenport" &&
             Set("goldenport-cncf", "goldenport-cncf_3").contains(module.name)

@@ -6,7 +6,7 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 SIE_ROOT="${TEXTUS_SIE_ROOT:-$(cd "$PROJECT_ROOT/.." && pwd)/textus-semantic-integration-engine}"
 SCRAPER_ROOT="${TEXTUS_SCRAPER_ROOT:-$(cd "$PROJECT_ROOT/.." && pwd)/textus-scraper}"
 CNCF_BIN="${CNCF_BIN:-$(command -v cncf || true)}"
-CNCF_VERSION="${CNCF_VERSION:-0.5.1-SNAPSHOT}"
+CNCF_VERSION="${CNCF_VERSION:-0.5.11-SNAPSHOT}"
 CNCF_RUNTIME_ARGS=(--runtime "$CNCF_VERSION")
 if [[ -n "${CNCF_RUNTIME_DEV_DIR:-}" ]]; then
   CNCF_RUNTIME_ARGS+=(--runtime-dev-dir "$CNCF_RUNTIME_DEV_DIR")

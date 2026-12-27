@@ -13,12 +13,19 @@ CNCF. The caller is responsible for selecting the checkout's branch. Changing
 the environment requires a new SBT process; selecting another branch requires
 reloading the build.
 
+The selected checkout must produce the declared CNCF compile coordinate and
+use the declared `build.scalaVersion`. BoK generation uses `build.cozyVersion`.
+The current baseline is CNCF `0.5.11-SNAPSHOT`, Scala `3.3.8`, and Cozy `0.3.6`,
+as declared in [project.yaml](../../project.yaml).
+
 ## Build Design
 
 Connect the selected build's root through SBT `RootProject` and `dependsOn`.
 BoK compile and test configurations consume CNCF's Compile configuration.
 Export CNCF's Compile product as a JAR, including its resources, so the existing
 runtime-classpath and CAR tooling can observe the source-built product.
+Bind CNCF's Compile source root to the canonical selected checkout so SemanticDB
+generation remains contained in CNCF's target output.
 Cozy's generator extracts the runtime descriptor from `Compile / update`'s
 `allFiles`, which does not include inter-project products by itself. Augment
 that task's Compile configuration with the actual source-built JAR and its
@@ -48,6 +55,10 @@ Given an explicit checkout, when SBT compiles and tests BoK, then its classpath
 contains the checkout's exported Compile JAR and no resolved CNCF Ivy/Maven
 JAR. Both the exported runtime classpath and packaged CAR must retain their
 existing dependency boundaries.
+
+Given BoK's separate working directory, when source-mode compilation generates
+SemanticDB metadata, then the metadata is below CNCF's target directory and no
+`.semanticdb` files are emitted alongside source files.
 
 Given an invalid selection, when SBT loads the build, then it fails with a
 selection error rather than silently using the default CNCF artifact.

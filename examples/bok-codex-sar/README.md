@@ -15,7 +15,7 @@ scripts/test/run-bok-codex-sar.sh stop
 
 The default endpoint is `http://127.0.0.1:18005/mcp`, using the SIE component's
 standard server port. `start` builds all three
-CARs, assembles the SAR, starts CNCF `0.5.1-SNAPSHOT`, replaces the canonical
+CARs, assembles the SAR, starts CNCF `0.5.11-SNAPSHOT`, replaces the canonical
 metadata-only fixture through Textus BoK, and verifies a live terminology read.
 Runtime state and logs are kept under
 `${TEXTUS_BOK_CODEX_RUN_DIR:-$HOME/.cncf/textus-bok-codex}`.
