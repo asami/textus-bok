@@ -218,11 +218,11 @@ published, and reports both the BoK projection and actual endpoint tool counts.
 `replaceKnowledgeSource` remains REST-only. Framework-owned common endpoint
 tools are outside the BoK projection.
 It reads SimpleModeling Story
-(`literate-modeling:story`) and KnowledgeHub Embedding (`technology:embedding`)
+(`literate-modeling:story`) and the Embedding term of the second source (`technology:embedding`)
 through `profile=catalog` / `catalogId=documentation`, and confirms their exact
 source-qualified member attribution. It proves both sources appear in one
 Knowledge Map response. The only mutation is one existing protected REST
-replacement of KnowledgeHub, after which the probe proves the SimpleModeling
+replacement of the second source, after which the probe proves the SimpleModeling
 generation remains resident.
 
 ## Prepare Metadata

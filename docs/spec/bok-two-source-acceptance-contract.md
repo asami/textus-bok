@@ -64,7 +64,7 @@ setting does not disable SIE's typed component API or provider role:
 
 `replaceKnowledgeSource` remains the protected REST-only operation boundary
 and is never MCP-ready. The acceptance probe uses that existing replacement operation
-only to replace the KnowledgeHub source, then proves that the SimpleModeling
+only to replace the `project:knowledgehub` source, then proves that the SimpleModeling
 source remains resident in the same selected catalog. No new transport,
 operation, mutation tool, or request-side source location is introduced.
 
@@ -103,7 +103,7 @@ The loopback probe proves all of the following through existing transports:
   record and member attribution.
 - MCP `getKnowledgeMap` returns both source/dataset/generation tuples in one
   response.
-- One protected KnowledgeHub replacement completes without evicting the
+- One protected `project:knowledgehub` replacement completes without evicting the
   SimpleModeling Story from the selected catalog.
 
 The harness stops only its captured process and removes only its owned target
