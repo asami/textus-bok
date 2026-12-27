@@ -7,7 +7,9 @@ Rationale: [Why Textus BoK makes the Ideas for terms](../journal/2026/12/2026-12
 
 An Idea is the common abstraction over a BoK term, an Entity and an Information
 record. Textus BoK makes the Ideas for terms and passes them to Textus SIE,
-which joins them with the others into the IdeaSpace. This note describes the
+which joins them with the others into the IdeaSpace. Ideas are the middle of three stages:
+people confirm Information in `textus-knowledge-workbench`, and `textus-fact-lens` provides
+Facts made from the joined Ideas. This note describes the
 BoK side. Statements marked *proposal* or *open* are not decided.
 
 ## Responsibilities
@@ -17,6 +19,7 @@ BoK side. Statements marked *proposal* or *open* are not decided.
 | BoK source | Authoritative definition of a term. A correction is made here |
 | Textus BoK | Interprets the source, makes the Ideas for terms, and passes them to SIE |
 | CNCF | Makes the Ideas for Information and for declared Entities |
+| `textus-knowledge-workbench` | Is where people confirm and register Information. It does not edit BoK terms |
 | Textus SIE | Joins the Ideas, matches them across sources, and searches them |
 | `textus-fact-lens` | Makes Facts from the joined Ideas, and provides a FactScene for a user context |
 
