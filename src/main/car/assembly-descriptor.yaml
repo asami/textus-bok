@@ -10,3 +10,5 @@ components:
   - namespace: org.simplemodeling.textus
     id: Scraper
     version: 0.1.4
+config:
+  textus.resource.read.max-bytes: "134217728"

@@ -9,14 +9,19 @@ Manage the local server from the Textus BoK project root:
 
 ```bash
 scripts/test/run-bok-codex-sar.sh start
+scripts/test/run-bok-codex-sar.sh restart
 scripts/test/run-bok-codex-sar.sh status
 scripts/test/run-bok-codex-sar.sh stop
 ```
 
 The default endpoint is `http://127.0.0.1:18005/mcp`, using the SIE component's
-standard server port. `start` builds all three
-CARs, assembles the SAR, starts CNCF `0.5.11-SNAPSHOT`, replaces the canonical
+standard server port. For a fresh launch, `start` builds all three
+CARs, assembles the SAR, starts CNCF `0.5.11`, replaces the canonical
 metadata-only fixture through Textus BoK, and verifies a live terminology read.
+After changing the selected CNCF version or replacing CARs, use `restart` to
+stop the existing owned launchd job and start the requested runtime and artifacts.
+`start` may reuse a healthy existing job with matching provider settings; its
+reuse check does not establish which CNCF or CAR version that job loaded.
 Runtime state and logs are kept under
 `${TEXTUS_BOK_CODEX_RUN_DIR:-$HOME/.cncf/textus-bok-codex}`.
 The runner embeds all three current CARs in the generated SAR and also places

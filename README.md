@@ -23,6 +23,13 @@ sbt --batch test cozyBuildCAR
 The repository's `.jvmopts` sets the maximum SBT heap to 4 GiB for joint
 CNCF compilation.
 
+The BoK CAR's standalone assembly defaults resource reads to 128 MiB
+(`134217728` bytes) per resource. Large terminology and knowledge indexes
+therefore do not inherit CNCF's 1 MiB default. An explicit
+`textus.resource.read.max-bytes` runtime setting overrides this CAR default;
+file roots still require their own explicit read grants. See the
+[resource read defaults contract](docs/spec/bok-resource-read-defaults.md).
+
 Canonical script roles are:
 
 - `scripts/prepare-development-runtime.sh` prepares complete development runtime evidence through SBT;

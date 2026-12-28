@@ -1,4 +1,7 @@
 # Use the project-declared generator runtime coordinate.
 development:
+  enabled: false
+  launcher:
+    enabled: false
   runtime:
     enabled: false

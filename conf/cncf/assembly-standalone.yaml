@@ -12,6 +12,7 @@ components:
     version: 0.1.4
 config:
   textus.subsystem.user-mode: standalone
+  textus.resource.read.max-bytes: "134217728"
 security:
   authentication:
     convention: disabled

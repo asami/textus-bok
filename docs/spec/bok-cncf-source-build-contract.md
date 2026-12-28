@@ -15,7 +15,7 @@ reloading the build.
 
 The selected checkout must produce the declared CNCF compile coordinate and
 use the declared `build.scalaVersion`. BoK generation uses `build.cozyVersion`.
-The current baseline is CNCF `0.5.11-SNAPSHOT`, Scala `3.3.8`, and Cozy `0.3.6`,
+The current baseline is CNCF `0.5.11`, Scala `3.3.8`, and Cozy `0.3.9`,
 as declared in [project.yaml](../../project.yaml).
 
 ## Build Design
