@@ -9,7 +9,7 @@ project:
     name: "Bok"
     className: "BokComponent"
     displayName: "Textus BoK"
-    version: "0.1.1-SNAPSHOT"
+    version: "0.1.1"
     config:
       textus.server.default-port: "18014"
 

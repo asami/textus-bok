@@ -8,7 +8,7 @@ components:
       cncf.mcp.enabled: "false"
   - namespace: org.simplemodeling.textus
     id: Bok
-    version: 0.1.1-SNAPSHOT
+    version: 0.1.1
   - namespace: org.simplemodeling.textus
     id: Scraper
     version: 0.1.1-SNAPSHOT

@@ -15,7 +15,7 @@ CNCF_SERVER_PORT="${CNCF_SERVER_PORT:-19548}"
 CNCF_HTTP_BASEURL="${CNCF_HTTP_BASEURL:-http://127.0.0.1:$CNCF_SERVER_PORT}"
 STARTUP_TIMEOUT_SECONDS="${BOK_TWO_SOURCE_ACCEPTANCE_STARTUP_TIMEOUT_SECONDS:-120}"
 SHUTDOWN_TIMEOUT_SECONDS="${BOK_TWO_SOURCE_ACCEPTANCE_SHUTDOWN_TIMEOUT_SECONDS:-30}"
-BOK_CAR="${TEXTUS_BOK_CAR:-$PROJECT_ROOT/target/textus-bok-0.1.1-SNAPSHOT.car}"
+BOK_CAR="${TEXTUS_BOK_CAR:-$PROJECT_ROOT/target/textus-bok-0.1.1.car}"
 SIE_CAR="${TEXTUS_SIE_CAR:-/Users/asami/src/dev2026/textus-semantic-integration-engine/target/textus-semantic-integration-engine-0.2.0-SNAPSHOT.car}"
 SCRAPER_CAR="${TEXTUS_SCRAPER_CAR:-/Users/asami/src/dev2026/textus-scraper/target/textus-scraper-0.1.1-SNAPSHOT.car}"
 SIMPLEMODELING_SOURCE_ROOT=""
@@ -293,7 +293,7 @@ import zipfile
 
 sar_path = sys.argv[1]
 sie_component_path = "component/textus-semantic-integration-engine-0.2.0-SNAPSHOT.car"
-bok_component_path = "component/textus-bok-0.1.1-SNAPSHOT.car"
+bok_component_path = "component/textus-bok-0.1.1.car"
 scraper_component_path = "component/textus-scraper-0.1.1-SNAPSHOT.car"
 expected_components = sorted([sie_component_path, bok_component_path, scraper_component_path])
 
@@ -334,7 +334,7 @@ with zipfile.ZipFile(sar_path) as sar:
         component_descriptor(sie_car, "SemanticIntegrationEngine", "0.2.0-SNAPSHOT")
         sie_api = json.loads(sie_car.read("component-api-descriptor.json").decode("utf-8"))
     with zipfile.ZipFile(io.BytesIO(sar.read(bok_component_path))) as bok_car:
-        component_descriptor(bok_car, "Bok", "0.1.1-SNAPSHOT")
+        component_descriptor(bok_car, "Bok", "0.1.1")
         bok_api = json.loads(bok_car.read("component-api-descriptor.json").decode("utf-8"))
     with zipfile.ZipFile(io.BytesIO(sar.read(scraper_component_path))) as scraper_car:
         component_descriptor(scraper_car, "Scraper", "0.1.1-SNAPSHOT")
