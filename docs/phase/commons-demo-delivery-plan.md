@@ -33,12 +33,33 @@ CD-COM-01 accepts the combined binding inventory before effects; each owner's fi
 
 ## Owner status ledger
 
-Current status: OPEN. Execution has not started. All acceptance evidence: pending.
+Current status: OPEN. CD-BOK-01 inventory preparation is in progress; acceptance
+evidence remains pending. The [Phase 11 scope](phase-11.md),
+[checklist](phase-11-checklist.md) and
+[recovery specification and joint inventory](../spec/bok-reviewed-edition-recovery.md)
+record the handoff and its unresolved evidence.
 The following checkboxes are the authoritative task state for this workstream; the Commons register is a dated coordination snapshot.
 
 - [ ] CD-BOK-01
 - [ ] CD-BOK-02
 - [ ] CD-BOK-03
+
+CD-BOK-01 handoff: the retained BoK 0.1.1 CAR and packaged public read contract
+are identified in the inventory. Commons documents prototype matching, local
+edition ownership and restart behavior, including an Air installation check.
+The exact consumer artifact and configuration, prototype/release compatibility,
+deployed owner and inputs, independent review of this repair and CD-COM-01
+acceptance remain open.
+
+CD-BOK-01 local validation: `compile` and `test-admission` succeeded; admission
+reported three successful cases across two suites. The candidate-bound evidence
+reference is `539e4cf3b5ecd640de93b16b857717dd:ordered-validation:51:validation`.
+These outcomes do not establish producer/consumer compatibility or Commons
+acceptance. BoK's owner inventory may complete with its gaps recorded after
+its checks and review;
+that completion does not imply Commons acceptance. CD-BOK-02 remains dependent on
+recorded CD-COM-01 acceptance; CD-BOK-03 remains dependent on CD-BOK-02 and
+the applicable Commons team Web evidence.
 
 Check an item only after its actual behavior, applicable executable checks, producer/consumer compatibility and independent review pass at the delivered scope.
 Record the selected artifact/configuration boundary, validation result and evidence reference beside that item. Reuse valid owner evidence; retain native release gates.

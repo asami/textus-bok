@@ -3,6 +3,8 @@ import org.goldenport.cozy.CozyProjectIdentityEvidence
 import sbt.Keys.*
 
 lazy val projectIdentityEvidence = settingKey[CozyProjectIdentityEvidence]("Admitted project.yaml component identity evidence")
+lazy val testAdmission = taskKey[Unit]("Run the BoK catalog admission checks")
+lazy val admissionEventCollector = settingKey[AdmissionEventReport.Collector]("Collect admission test results")
 
 lazy val cncfSourceRoot = sys.env.get("TEXTUS_BOK_CNCF_SOURCE_ROOT").map { value =>
   val directory = file(value)
@@ -24,6 +26,29 @@ lazy val root = {
     scalaVersion := ProjectYamlBuild.requiredValue(cozyProjectMetadata.value, "build.scalaVersion"),
     useCoursier := false,
     Test / parallelExecution := false,
+    admissionEventCollector := new AdmissionEventReport.Collector,
+    Test / testOnly / testOptions += Tests.Listeners(Seq(admissionEventCollector.value)),
+    testAdmission := Def.taskDyn {
+      val selections = Vector(
+        "org.simplemodeling.textus.bok.BokKnowledgeCatalogSpec" -> Vector(
+          "BoK knowledge catalog should selected map projection which project complete selected topology with resolved-generation attribution",
+          "BoK knowledge catalog should resident source-qualified scopes which retain independent attributed generations and replace only one scope"
+        ),
+        "org.simplemodeling.textus.bok.BokProfileRegistrySpec" -> Vector(
+          "The private BoK profile registry should load configured sources and admit complete generations which resolve every configured catalog member atomically in deterministic source scope order"
+        )
+      )
+      val selected = selections.flatMap { case (suite, tests) => tests.map(suite -> _) }
+      val collector = admissionEventCollector.value
+      val log = streams.value.log
+      val runs = selections.map { case (suite, tests) =>
+        val selectors = tests.map(name => " -t \"" + name + "\"").mkString
+        (Test / testOnly).toTask(s" $suite --$selectors")
+      }
+      collector.begin()
+      val report = Def.task { collector.complete(selected, log) }
+      Def.sequential(runs :+ report).andFinally(collector.reset())
+    }.value,
 
     resolvers += Resolver.defaultLocal,
     resolvers += Resolver.file("Local Ivy", file(Path.userHome.absolutePath + "/.ivy2/local"))(Resolver.ivyStylePatterns),
