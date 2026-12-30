@@ -10,11 +10,53 @@ import org.simplemodeling.textus.bok.value.*
 
 /*
  * @since   Jul. 21, 2026
- * @version Sep. 10, 2026
+ *  version Sep. 10, 2026
+ * @version Dec. 30, 2026
  * @author  ASAMI, Tomoharu
  */
 final class BokKnowledgeCatalogSpec extends AnyWordSpec with Matchers with GivenWhenThen {
   "BoK knowledge catalog" should {
+    "bind attributed reads to the full resident selection" in {
+      Given("a reviewed resident and an unrelated source and dataset")
+      val catalog = new BokKnowledgeCatalog()
+      val selection = _resolved("project", Some("alpha"), "dataset-a", "source-a", "g1")
+      val term = _term("runtime:a", "Runtime", "Reviewed definition.", "source-a", "dataset-a")
+      val normalized = _normalized("source-a", "dataset-a", "g1", Vector(term), Vector.empty)
+      val unrelated = _normalized("source-b", "dataset-b", "g2", Vector.empty, Vector.empty)
+      val publication = BokFederationPublication("complete", org.goldenport.record.Record.empty)
+      catalog.commit(publication, normalized, Some(selection)) shouldBe true
+      _commit(catalog, unrelated)
+      val before = catalog.explainTerm(selection, "Runtime")
+      val variations = Vector(
+        selection.copy(resolvedProfile = "official"),
+        selection.copy(projectId = Some("beta")),
+        selection.copy(datasetId = BokDatasetId("dataset-other")),
+        selection.copy(sourceId = BokSourceId("source-other")),
+        selection.copy(generation = BokSourceGeneration("g-other")),
+        selection.copy(evidence = selection.evidence.copy(uri = BokEvidenceUri("urn:textus:bok:other-selection"))),
+        selection.copy(evidence = selection.evidence.copy(sourceId = BokSourceId("other"))),
+        selection.copy(evidence = selection.evidence.copy(sourceVersion = Some(BokSourceVersion("other")))),
+        selection.copy(evidence = selection.evidence.copy(observedAt = Some(BokObservedAt("2026-01-01T00:00:00Z")))),
+        selection.copy(evidence = selection.evidence.copy(freshness = Some(BokFreshness("other"))))
+      )
+
+      When("each selection field is changed independently for a read")
+      val mismatches = variations.flatMap { value =>
+        Vector(ResolvedBokSelection.Direct(value),
+          ResolvedBokSelection.Catalog(BokCatalogId("reviewed"), Vector(value)))
+      }
+
+      Then("none exposes the reviewed term and the accepted and unrelated scopes remain intact")
+      mismatches.foreach { value =>
+        catalog.explainTerm(value, "Runtime").result shouldBe empty
+        catalog.searchTerms(value, "Runtime", None, 10)(_ => Consequence.success(Map.empty)).TAKE.results shouldBe empty
+        catalog.getKnowledgeMap(value, None, None, None, Some(10), Some(10)).sources shouldBe empty
+      }
+      catalog.explainTerm(selection, "Runtime") shouldBe before
+      catalog.residentAttribution("source-a", "dataset-a") shouldBe Some(selection)
+      catalog.selectedTopology("source-b", "dataset-b") shouldBe Some(unrelated.topology)
+    }
+
     "selected terminology and component classification" which {
       "preserve exact, ambiguity, conflict, insufficient-evidence, and no-match term states" in {
         Given("one selected complete generation and isolated records from another dataset")

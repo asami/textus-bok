@@ -13,9 +13,9 @@ import org.goldenport.record.Record
 import org.scalatest.GivenWhenThen
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
-import org.simplemodeling.textus.bok.datatype.{BokDatasetId, BokResourceReference, BokSourceGeneration, BokSourceId}
+import org.simplemodeling.textus.bok.datatype.{BokDatasetId, BokEvidenceUri, BokResourceReference, BokSourceGeneration, BokSourceId, BokSourceVersion, BokObservedAt, BokFreshness}
 import org.simplemodeling.textus.bok.impl.BokPrimaryComponent
-import org.simplemodeling.textus.bok.value.BokKnowledgeSource
+import org.simplemodeling.textus.bok.value.{BokEvidence, BokKnowledgeSource}
 import org.simplemodeling.textus.bok.runtime.*
 
 /**
@@ -24,8 +24,8 @@ import org.simplemodeling.textus.bok.runtime.*
  * attribution are exercised by the bounded external P8-C acceptance probe,
  * not by a synthetic unit assertion.
  *
- * @since   Sep. 8, 2026
- * @version Sep. 8, 2026
+ * @since   Sep.  8, 2026
+ * @version Dec. 30, 2026
  * @author  ASAMI, Tomoharu
  */
 final class BokStartupBootstrapSpec extends AnyWordSpec with Matchers with GivenWhenThen {
@@ -64,6 +64,31 @@ final class BokStartupBootstrapSpec extends AnyWordSpec with Matchers with Given
         case Consequence.Failure(conclusion) =>
           fail(s"Expected valid bootstrap selectors, got ${conclusion.display}")
       }
+    }
+
+    "decode an independent reviewed pin and reject incomplete or duplicate declarations" in {
+      Given("an ordered selector and its separately supplied complete reviewed attribution")
+      val evidence = BokEvidence(BokEvidenceUri("urn:textus:bok:reviewed"), _source.sourceId,
+        Some(BokSourceVersion(_source.generation.value)), None, None)
+      val pin = Record.dataAuto(
+        "selector" -> "official", "profile" -> "official", "sourceId" -> _source.sourceId.value,
+        "datasetId" -> _source.datasetId.value, "generation" -> _source.generation.value,
+        "sourceVersion" -> _source.generation.value, "evidence" -> evidence
+      )
+      val expected = ResolvedBokProfile("official", None, _source.datasetId, _source.sourceId,
+        _source.generation, evidence)
+      val valid = Record.dataAuto("profiles" -> Vector("official"), "reviewed" -> Vector(pin))
+      val duplicate = Record.dataAuto("profiles" -> Vector("official"), "reviewed" -> Vector(pin, pin))
+      val incomplete = Record.dataAuto("profiles" -> Vector("official"),
+        "reviewed" -> Vector(Record.dataAuto("selector" -> "official")))
+
+      When("the private configuration is decoded")
+      val decoded = BokStartupBootstrapConfiguration.createC(valid)
+
+      Then("the expected attribution remains independent and ambiguous or partial pins fail")
+      decoded.TAKE.reviewed shouldBe Vector(BokProfileKey.official -> expected)
+      BokStartupBootstrapConfiguration.createC(duplicate) should matchPattern { case Consequence.Failure(_) => }
+      BokStartupBootstrapConfiguration.createC(incomplete) should matchPattern { case Consequence.Failure(_) => }
     }
 
     "reject blank unknown malformed and empty profile declarations structurally" in {
@@ -407,6 +432,249 @@ final class BokStartupBootstrapSpec extends AnyWordSpec with Matchers with Given
       }
     }
 
+    "activate a fresh component with the configured reviewed pin" in {
+      Given("a fresh component, configured binding, reviewed pin and isolated source resources")
+      val evidence = BokEvidence(BokEvidenceUri("urn:textus:bok:reviewed"), _source.sourceId,
+        Some(BokSourceVersion(_source.generation.value)), None, None)
+      val binding = BokProfileBinding.official(_source, evidence).TAKE
+      val catalog = new BokKnowledgeCatalog()
+      val context = _context_with(_resources_with_draft)
+      val component = new BokPrimaryComponent(catalog, None, Some(context))
+      component.configureProfileRegistry(Some(BokProfileRegistryConfiguration(Vector(binding)))).TAKE
+      val expected = ResolvedBokProfile("official", None, _source.datasetId, _source.sourceId,
+        _source.generation, evidence)
+      val configuration = _reviewed_configuration(_source.generation.value)
+      val activation = ComponentActivationContext(new Subsystem("reviewed-activation", configuration = configuration),
+        configuration, RunMode.Server, Instant.now.plusSeconds(5), new ComponentActivationCancellation)
+      val draft = _source.copy(generation = BokSourceGeneration("draft-generation"),
+        resource = BokResourceReference("urn:textus:bok:draft-resource"))
+
+      When("the normal Server activation callback decodes and reopens the selected source")
+      val result = component.activateC(activation)
+
+      Then("the registry and attributed catalog expose the same reconstructed edition")
+      result should matchPattern { case Consequence.Success(_) => }
+      component.resolveProfile(BokProfileSelection.official, BokProfileCompatibilityFilter(),
+        BokProfileAuthorization.allow(BokProfileKey.official)).TAKE shouldBe expected
+      catalog.explainTerm(expected, "Bootstrap").result should not be empty
+      catalog.residentAttribution(_source.sourceId.value, _source.datasetId.value) shouldBe Some(expected)
+
+      When("a later draft is independently loaded without changing the reviewed selection")
+      val draftsource = BokSourceReader.read(context, draft).TAKE
+
+      Then("the draft exists but is not part of the selected view")
+      draftsource.terms.map(_.title.value) should contain ("Draft")
+      catalog.explainTerm(expected, "Draft").result shouldBe empty
+      catalog.explainTerm(expected, "Bootstrap").result should not be empty
+
+      When("a later activation supplies a different expected generation")
+      val mismatch = _reviewed_configuration("other-generation")
+      val refused = component.activateC(ComponentActivationContext(
+        new Subsystem("reviewed-mismatch", configuration = mismatch), mismatch, RunMode.Server,
+        Instant.now.plusSeconds(5), new ComponentActivationCancellation))
+
+      Then("the warm registry and catalog remain on the accepted edition")
+      refused should matchPattern { case Consequence.Failure(_) => }
+      component.resolveProfile(BokProfileSelection.official, BokProfileCompatibilityFilter(),
+        BokProfileAuthorization.allow(BokProfileKey.official)).TAKE shouldBe expected
+      catalog.explainTerm(expected, "Bootstrap").result should not be empty
+
+      When("a fresh component activates with the same pin but no source resource")
+      val emptycontext = _context_with(Map.empty)
+      val coldcatalog = new BokKnowledgeCatalog()
+      val cold = new BokPrimaryComponent(coldcatalog, None, Some(emptycontext))
+      cold.configureProfileRegistry(Some(BokProfileRegistryConfiguration(Vector(binding)))).TAKE
+      val missing = cold.activateC(ComponentActivationContext(
+        new Subsystem("reviewed-missing", configuration = configuration), configuration, RunMode.Server,
+        Instant.now.plusSeconds(5), new ComponentActivationCancellation))
+
+      Then("the cold failure exposes no registry or catalog selection")
+      missing should matchPattern { case Consequence.Failure(_) => }
+      coldcatalog.residentScopes shouldBe empty
+      cold.resolveProfile(BokProfileSelection.official, BokProfileCompatibilityFilter(),
+        BokProfileAuthorization.allow(BokProfileKey.official)) should matchPattern { case Consequence.Failure(_) => }
+    }
+
+    "reject independently mismatched reviewed pins before publication" in {
+      Given("a configured binding, reconstructed source, and independently supplied reviewed selection")
+      val evidence = BokEvidence(BokEvidenceUri("urn:textus:bok:reviewed"), _source.sourceId,
+        Some(BokSourceVersion(_source.generation.value)), None, None)
+      val binding = BokProfileBinding.official(_source, evidence).TAKE
+      val catalog = new BokKnowledgeCatalog()
+      val component = new BokPrimaryComponent(catalog)
+      component.configureProfileRegistry(Some(BokProfileRegistryConfiguration(Vector(binding)))).TAKE
+      val expected = ResolvedBokProfile("official", None, _source.datasetId, _source.sourceId,
+        _source.generation, evidence)
+      val variants = Vector(
+        expected.copy(resolvedProfile = "development"),
+        expected.copy(projectId = Some("other")),
+        expected.copy(sourceId = BokSourceId("other")),
+        expected.copy(datasetId = BokDatasetId("other")),
+        expected.copy(generation = BokSourceGeneration("other")),
+        expected.copy(evidence = evidence.copy(sourceVersion = Some(BokSourceVersion("other")))),
+        expected.copy(evidence = evidence.copy(uri = BokEvidenceUri("urn:textus:bok:other"))),
+        expected.copy(evidence = evidence.copy(sourceId = BokSourceId("other"))),
+        expected.copy(evidence = evidence.copy(observedAt = Some(BokObservedAt("2026-01-01T00:00:00Z")))),
+        expected.copy(evidence = evidence.copy(freshness = Some(BokFreshness("other"))))
+      )
+      val service = new BokKnowledgeSourceReplacementService(catalog)
+
+      When("each independent pin field is changed before a bootstrap replacement")
+      val rejected = variants.map(x => service.replaceBootstrap(component, _context, BokProfileKey.official, Some(x)))
+
+      Then("each candidate fails without publishing either view")
+      rejected.foreach(_ should matchPattern { case Consequence.Failure(_) => })
+      catalog.residentScopes shouldBe empty
+      component.resolveProfile(BokProfileSelection.official, BokProfileCompatibilityFilter(),
+        BokProfileAuthorization.allow(BokProfileKey.official)) should matchPattern { case Consequence.Failure(_) => }
+
+      When("the original pin is used")
+      val accepted = service.replaceBootstrap(component, _context, BokProfileKey.official, Some(expected))
+
+      Then("the registry and catalog agree on the reviewed attribution")
+      accepted should matchPattern { case Consequence.Success(_) => }
+      component.resolveProfile(BokProfileSelection.official, BokProfileCompatibilityFilter(),
+        BokProfileAuthorization.allow(BokProfileKey.official)).TAKE shouldBe expected
+      catalog.residentAttribution(_source.sourceId.value, _source.datasetId.value) shouldBe Some(expected)
+    }
+
+    "preserve both component views when the catalog refuses prepared data" in {
+      Given("an accepted reviewed view and a prepared replacement for the same source")
+      val evidence = BokEvidence(BokEvidenceUri("urn:textus:bok:reviewed"), _source.sourceId,
+        Some(BokSourceVersion(_source.generation.value)), None, None)
+      val binding = BokProfileBinding.official(_source, evidence).TAKE
+      val catalog = new BokKnowledgeCatalog()
+      val component = new BokPrimaryComponent(catalog)
+      component.configureProfileRegistry(Some(BokProfileRegistryConfiguration(Vector(binding)))).TAKE
+      val expected = ResolvedBokProfile("official", None, _source.datasetId, _source.sourceId,
+        _source.generation, evidence)
+      val service = new BokKnowledgeSourceReplacementService(catalog)
+      service.replaceBootstrap(component, _context, BokProfileKey.official, Some(expected)).TAKE
+      val before = catalog.explainTerm(expected, "Bootstrap")
+      val normalized = BokSourceReader.read(_context, _source).TAKE
+      val prepared = component.prepareReplacement(Some(BokProfileKey.official), normalized, Some(expected)).TAKE
+      val publication = BokFederationPublication("complete", Record.empty)
+      val conflicting = normalized.copy(source = normalized.source.copy(generation = BokSourceGeneration("other")))
+
+      When("the catalog checks data inconsistent with the prepared attribution")
+      val rejected = component.commitReplacement(prepared, publication, conflicting)
+
+      Then("the original registry and catalog remain unchanged")
+      rejected should matchPattern { case Consequence.Failure(_) => }
+      component.resolveProfile(BokProfileSelection.official, BokProfileCompatibilityFilter(),
+        BokProfileAuthorization.allow(BokProfileKey.official)).TAKE shouldBe expected
+      catalog.explainTerm(expected, "Bootstrap") shouldBe before
+      catalog.residentAttribution(_source.sourceId.value, _source.datasetId.value) shouldBe Some(expected)
+
+      When("the same prepared attribution is committed with its matching data")
+      val accepted = component.commitReplacement(prepared, publication, normalized)
+
+      Then("both views continue to agree")
+      accepted.TAKE.attribution shouldBe Some(expected)
+      component.resolveProfile(BokProfileSelection.official, BokProfileCompatibilityFilter(),
+        BokProfileAuthorization.allow(BokProfileKey.official)).TAKE shouldBe expected
+      catalog.explainTerm(expected, "Bootstrap") shouldBe before
+    }
+
+    "preserve the registry on refused and stale prepared replacements" in {
+      Given("a prepared reviewed candidate and a registry with no accepted generation")
+      val evidence = BokEvidence(BokEvidenceUri("urn:textus:bok:reviewed"), _source.sourceId,
+        Some(BokSourceVersion(_source.generation.value)), None, None)
+      val registry = BokProfileRegistry.create(BokProfileRegistryConfiguration(Vector(
+        BokProfileBinding.official(_source, evidence).TAKE
+      ))).TAKE
+      val normalized = BokSourceReader.read(_context, _source).TAKE
+      val expected = ResolvedBokProfile("official", None, _source.datasetId, _source.sourceId,
+        _source.generation, evidence)
+      val publication = BokFederationPublication("complete", Record.empty)
+      val first = registry.prepareAdmission(BokProfileKey.official, normalized, Some(expected)).TAKE
+      val stale = registry.prepareAdmission(BokProfileKey.official, normalized, Some(expected)).TAKE
+
+      When("the catalog callback refuses the first prepared candidate")
+      val refusal = registry.commitPrepared(first, publication)(false)
+
+      Then("the profile remains unavailable")
+      refusal should matchPattern { case Consequence.Failure(_) => }
+      registry.resolve(BokProfileSelection.official, BokProfileCompatibilityFilter(),
+        BokProfileAuthorization.allow(BokProfileKey.official)) should matchPattern { case Consequence.Failure(_) => }
+
+      When("a valid callback commits and an older candidate tries to replace it")
+      registry.commitPrepared(first, publication)(true) should matchPattern { case Consequence.Success(_) => }
+      var called = false
+      val rejected = registry.commitPrepared(stale, publication) { called = true; true }
+
+      Then("the stale callback is not run and the accepted attribution remains")
+      rejected should matchPattern { case Consequence.Failure(_) => }
+      called shouldBe false
+      registry.resolve(BokProfileSelection.official, BokProfileCompatibilityFilter(),
+        BokProfileAuthorization.allow(BokProfileKey.official)).TAKE shouldBe expected
+
+      When("a fresh prepared replacement is incomplete or its catalog callback refuses")
+      val warm = registry.prepareAdmission(BokProfileKey.official, normalized, Some(expected)).TAKE
+      val incomplete = registry.commitPrepared(warm, BokFederationPublication("failed", Record.empty))(true)
+      val warmrefusal = registry.commitPrepared(warm, publication)(false)
+
+      Then("neither changes the accepted registry selection")
+      incomplete.TAKE.admitted shouldBe false
+      warmrefusal should matchPattern { case Consequence.Failure(_) => }
+      registry.resolve(BokProfileSelection.official, BokProfileCompatibilityFilter(),
+        BokProfileAuthorization.allow(BokProfileKey.official)).TAKE shouldBe expected
+    }
+
+    "reconstruct attributable reads in a fresh catalog from the reviewed source" in {
+      Given("a reviewed source and an independently retained profile attribution")
+      val selection = ResolvedBokProfile(
+        "official", None, _source.datasetId, _source.sourceId, _source.generation,
+        BokEvidence(BokEvidenceUri("urn:textus:bok:selection:reviewed"), _source.sourceId, None, None, None)
+      )
+      val publication = BokFederationPublication("complete", Record.empty)
+      val admission = BokProfileAdmission(admitted = true, attribution = Some(selection))
+      val baseline = new BokKnowledgeCatalog()
+      val first = BokSourceReader.read(_context, _source).TAKE
+      new BokKnowledgeSourceReplacementService(baseline).commitIfAdmitted(admission, publication, first) shouldBe true
+      val before = baseline.explainTerm(selection, "Bootstrap")
+      val fresh = new BokKnowledgeCatalog()
+
+      When("the same source is read again into an initially empty catalog")
+      fresh.selectedTopology(_source.sourceId.value, _source.datasetId.value) shouldBe None
+      val rebuilt = BokSourceReader.read(_context, _source).TAKE
+      val committed = new BokKnowledgeSourceReplacementService(fresh).commitIfAdmitted(admission, publication, rebuilt)
+      val after = fresh.explainTerm(selection, "Bootstrap")
+
+      Then("the reconstructed result retains selection and source evidence")
+      committed shouldBe true
+      after shouldBe before
+      after.status.value shouldBe "matched"
+      after.result.get.term.evidence.sourceId shouldBe _source.sourceId
+      fresh.residentAttribution(_source.sourceId.value, _source.datasetId.value) shouldBe Some(selection)
+    }
+
+    "keep warm and cold catalogs unchanged when reconstruction cannot read its source" in {
+      Given("a complete reviewed resident and a fresh catalog")
+      val selection = ResolvedBokProfile(
+        "official", None, _source.datasetId, _source.sourceId, _source.generation,
+        BokEvidence(BokEvidenceUri("urn:textus:bok:selection:reviewed"), _source.sourceId, None, None, None)
+      )
+      val warm = new BokKnowledgeCatalog()
+      val cold = new BokKnowledgeCatalog()
+      val source = BokSourceReader.read(_context, _source).TAKE
+      new BokKnowledgeSourceReplacementService(warm).commitIfAdmitted(
+        BokProfileAdmission(true, Some(selection)), BokFederationPublication("complete", Record.empty), source
+      ) shouldBe true
+      val before = warm.explainTerm(selection, "Bootstrap")
+      val emptyprovider = new InMemoryTextusUrnResourceProvider("bok", Map.empty[String, String])
+      val resources = ResourceAccessTestProfile(textusUrnProviders = Vector(emptyprovider)).resourceAccess
+      val context = ExecutionContext.withResourceAccess(ExecutionContext.create(), resources)
+
+      When("the reviewed source is missing on reopen")
+      val result = BokSourceReader.read(context, _source)
+
+      Then("the failure does not replace the warm view or populate the cold catalog")
+      result should matchPattern { case Consequence.Failure(_) => }
+      warm.explainTerm(selection, "Bootstrap") shouldBe before
+      cold.selectedTopology(_source.sourceId.value, _source.datasetId.value) shouldBe None
+    }
+
     "exclude protected mutation from the MCP-ready operation set" in {
       Given("the activated primary component")
       val component = new BokPrimaryComponent()
@@ -421,8 +689,10 @@ final class BokStartupBootstrapSpec extends AnyWordSpec with Matchers with Given
 
   }
 
-  private def _context: ExecutionContext = {
-    val provider = new InMemoryTextusUrnResourceProvider("bok", _resources)
+  private def _context: ExecutionContext = _context_with(_resources)
+
+  private def _context_with(values: Map[String, String]): ExecutionContext = {
+    val provider = new InMemoryTextusUrnResourceProvider("bok", values)
     val resources = ResourceAccessTestProfile(textusUrnProviders = Vector(provider)).resourceAccess
     ExecutionContext.withResourceAccess(ExecutionContext.create(), resources)
   }
@@ -456,6 +726,13 @@ final class BokStartupBootstrapSpec extends AnyWordSpec with Matchers with Given
       """{"terms":[{"id":"bootstrap:term","title":"Bootstrap","definition_text":"Bounded startup term.","term_type":"concept"}]}"""
   )
 
+  private val _resources_with_draft = _resources ++ Map(
+    "draft-resource/metadata/cncf/knowledge-source.json" ->
+      """{"schemaVersion":"cncf.knowledge-source.v1","resources":[{"kind":"glossary-terms","href":"metadata/glossary/terms.json"}]}""",
+    "draft-resource/metadata/glossary/terms.json" ->
+      """{"terms":[{"id":"draft:term","title":"Draft","definition_text":"Unreviewed draft.","term_type":"concept"}]}"""
+  )
+
   private val _invalid_bootstrap_configuration: ResolvedConfiguration =
     _configuration(ConfigurationValue.StringValue("not-an-object"))
 
@@ -470,6 +747,27 @@ final class BokStartupBootstrapSpec extends AnyWordSpec with Matchers with Given
       Configuration(Map("textus" -> ConfigurationValue.ObjectValue(Map("bok" -> bok)))),
       ConfigurationTrace.empty
     )
+  }
+
+  private def _reviewed_configuration(generation: String): ResolvedConfiguration = {
+    val evidence = ConfigurationValue.ObjectValue(Map(
+      "uri" -> ConfigurationValue.StringValue("urn:textus:bok:reviewed"),
+      "sourceId" -> ConfigurationValue.StringValue(_source.sourceId.value),
+      "sourceVersion" -> ConfigurationValue.StringValue(generation)
+    ))
+    val pin = ConfigurationValue.ObjectValue(Map(
+      "selector" -> ConfigurationValue.StringValue("official"),
+      "profile" -> ConfigurationValue.StringValue("official"),
+      "sourceId" -> ConfigurationValue.StringValue(_source.sourceId.value),
+      "datasetId" -> ConfigurationValue.StringValue(_source.datasetId.value),
+      "generation" -> ConfigurationValue.StringValue(generation),
+      "sourceVersion" -> ConfigurationValue.StringValue(generation),
+      "evidence" -> evidence
+    ))
+    _configuration(ConfigurationValue.ObjectValue(Map(
+      "profiles" -> ConfigurationValue.ListValue(List(ConfigurationValue.StringValue("official"))),
+      "reviewed" -> ConfigurationValue.ListValue(List(pin))
+    )))
   }
 
   private def _configuration(value: ConfigurationValue): ResolvedConfiguration =

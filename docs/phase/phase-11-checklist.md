@@ -12,9 +12,9 @@ review; preparation alone does not establish Commons acceptance.
   [joint handoff](../spec/bok-reviewed-edition-recovery.md#joint-inventory-handoff).
 - [ ] CD-BOK-01-validation: Applicable `compile` and `test-admission` checks and independent
   review pass with retained evidence.
-- [ ] CD-COM-01: Commons and owners accept the joint inventory and selected
-  configuration, with a sanitized acceptance reference retained before
-  CD-BOK-02 implementation effects.
+- [x] CD-COM-01: Commons and BoK accepted the revision 2 joint inventory and
+  selected configuration for isolated synthetic verification; the acceptance
+  reference and its scope are recorded in the recovery specification.
 - [ ] CD-BOK-02: Synthetic fresh-runtime recovery proves the accepted pin and
   attributed reads, later draft isolation, and preservation after failed or
   mismatched reopen; applicable checks and independent review pass.

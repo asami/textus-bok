@@ -33,8 +33,10 @@ CD-COM-01 accepts the combined binding inventory before effects; each owner's fi
 
 ## Owner status ledger
 
-Current status: OPEN. CD-BOK-01 inventory preparation is in progress; acceptance
-evidence remains pending. The [Phase 11 scope](phase-11.md),
+Current status: OPEN. CD-COM-01 has been accepted for isolated synthetic
+verification. CD-BOK-02 qualification ran and its local compile and admission
+checks passed; focused specification execution and independent Step review
+remain pending. The [Phase 11 scope](phase-11.md),
 [checklist](phase-11-checklist.md) and
 [recovery specification and joint inventory](../spec/bok-reviewed-edition-recovery.md)
 record the handoff and its unresolved evidence.
@@ -47,19 +49,37 @@ The following checkboxes are the authoritative task state for this workstream; t
 CD-BOK-01 handoff: the retained BoK 0.1.1 CAR and packaged public read contract
 are identified in the inventory. Commons documents prototype matching, local
 edition ownership and restart behavior, including an Air installation check.
-The exact consumer artifact and configuration, prototype/release compatibility,
-deployed owner and inputs, independent review of this repair and CD-COM-01
-acceptance remain open.
+The isolated consumer artifact and configuration are now bound by the accepted
+revision 2 packet. The deployed owner, inputs and connected compatibility remain
+open.
 
 CD-BOK-01 local validation: `compile` and `test-admission` succeeded; admission
 reported three successful cases across two suites. The candidate-bound evidence
 reference is `539e4cf3b5ecd640de93b16b857717dd:ordered-validation:51:validation`.
-These outcomes do not establish producer/consumer compatibility or Commons
-acceptance. BoK's owner inventory may complete with its gaps recorded after
-its checks and review;
-that completion does not imply Commons acceptance. CD-BOK-02 remains dependent on
-recorded CD-COM-01 acceptance; CD-BOK-03 remains dependent on CD-BOK-02 and
-the applicable Commons team Web evidence.
+These predecessor outcomes do not establish connected producer/consumer
+compatibility. The independent CD-BOK-01 review and commit are recorded by
+`539e4cf3b5ecd640de93b16b857717dd:ordered-implementation:107` predecessor
+evidence. CD-BOK-02 and CD-BOK-03 remain unchecked pending their own criteria.
+
+CD-BOK-02 isolated qualification: after the independently reviewed revision 2
+packet and both owner agreements, the independently reviewed R6 rev3 runner
+received both owners' one-shot execution approvals. Its single invocation
+exited 0 and recorded six synthetic cases. Baseline, fresh cold runtime and
+later-draft reads returned the same selected scope; a warm failed reopen retained
+the prior view. Wrong generation produced stale read refusals and missing source
+produced unavailable read refusals. Each case recorded four denied requests
+before dispatch. The exact evidence and limits are in the recovery specification.
+Subsequent local changes add complete attributed read matching, an independent
+startup pin and prepared registry/catalog admission. For candidate tree
+`51fd7609d82a8db0ec2ada0d223d47b8bb37c45b`, `compile` and `test-admission`
+passed, as recorded by
+`539e4cf3b5ecd640de93b16b857717dd:ordered-validation:169:validation`.
+Admission ran three cases across two suites; it did not establish execution of
+the new startup recovery and attribution cases. Focused execution of
+`BokStartupBootstrapSpec` and `BokKnowledgeCatalogSpec` and independent
+CD-BOK-02 Step review remain pending; the R6
+pre-execution review is not that Step review. Connected team Web, deployment
+and CD-COM-03 evidence remain for CD-BOK-03.
 
 Check an item only after its actual behavior, applicable executable checks, producer/consumer compatibility and independent review pass at the delivered scope.
 Record the selected artifact/configuration boundary, validation result and evidence reference beside that item. Reuse valid owner evidence; retain native release gates.

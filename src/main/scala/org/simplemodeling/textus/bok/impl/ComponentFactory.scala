@@ -11,14 +11,15 @@ import org.goldenport.cncf.unitofwork.ExecUowM
 import org.goldenport.protocol.operation.OperationResponse
 import org.goldenport.record.Record
 import org.simplemodeling.textus.bok.datatype.*
-import org.simplemodeling.textus.bok.runtime.{BokFederationPublication, BokFederationRetriever, BokKnowledgeBackend, BokKnowledgeBackendConfiguration, BokKnowledgeCatalog, BokKnowledgeSourceReplacementService, BokProfileAdmission, BokProfileAuthorization, BokProfileCompatibilityFilter, BokProfileKey, BokProfileRegistry, BokProfileRegistryConfiguration, BokProfileResolutionFailure, BokProfileSelection, BokSemanticAccess, BokSourceReader, BokStartupBootstrapConfiguration, BokStartupBootstrapCoordinator, BokStartupBootstrapDiagnostic, NormalizedBokSource, ResolvedBokProfile, ResolvedBokSelection}
+import org.simplemodeling.textus.bok.runtime.{BokFederationPublication, BokFederationRetriever, BokKnowledgeBackend, BokKnowledgeBackendConfiguration, BokKnowledgeCatalog, BokKnowledgeSourceReplacementService, BokPreparedAdmission, BokProfileAdmission, BokProfileAuthorization, BokProfileCompatibilityFilter, BokProfileKey, BokProfileRegistry, BokProfileRegistryConfiguration, BokProfileResolutionFailure, BokProfileSelection, BokSemanticAccess, BokSourceReader, BokStartupBootstrapConfiguration, BokStartupBootstrapCoordinator, BokStartupBootstrapDiagnostic, NormalizedBokSource, ResolvedBokProfile, ResolvedBokSelection}
 import org.simplemodeling.textus.bok.value.*
 import org.simplemodeling.textus.semanticintegration.api.SemanticIntegrationFederationApi
 
 /*
  * @since   Jul. 21, 2026
  *  version Jul. 23, 2026
- * @version Sep. 11, 2026
+ *  version Sep. 11, 2026
+ * @version Dec. 30, 2026
  * @author  ASAMI, Tomoharu
  */
 
@@ -418,12 +419,19 @@ abstract class BokParticipantFactoryBase extends BokComponent.Factory {
     }
 }
 
+private[bok] final case class BokPreparedReplacement(
+  revision: Long,
+  registry: Option[(BokProfileRegistry, BokPreparedAdmission)]
+)
+
 final class BokPrimaryComponent(
   private val _catalog: BokKnowledgeCatalog = new BokKnowledgeCatalog(),
-  injectedReplacementService: Option[BokKnowledgeSourceReplacementService] = None
+  injectedReplacementService: Option[BokKnowledgeSourceReplacementService] = None,
+  injectedBootstrapContext: Option[ExecutionContext] = None
 ) extends BokComponent with ComponentActivation {
   private var _knowledge_backend: BokKnowledgeBackend = BokKnowledgeBackend.InMemory
   private var _profile_registry: Option[BokProfileRegistry] = None
+  private var _replacement_revision = 0L
   private val _replacement_service = injectedReplacementService.getOrElse(
     new BokKnowledgeSourceReplacementService(_catalog)
   )
@@ -453,15 +461,60 @@ final class BokPrimaryComponent(
 
   private[bok] def configureProfileRegistry(
     configuration: Option[BokProfileRegistryConfiguration]
-  ): Consequence[Unit] =
+  ): Consequence[Unit] = synchronized {
     configuration match {
       case Some(value) => BokProfileRegistry.create(value).map { registry =>
         _profile_registry = Some(registry)
+        _replacement_revision += 1
       }
       case None =>
         _profile_registry = None
+        _replacement_revision += 1
         Consequence.unit
     }
+  }
+
+  private[bok] def prepareReplacement(
+    key: Option[BokProfileKey],
+    normalized: NormalizedBokSource,
+    expected: Option[ResolvedBokProfile]
+  ): Consequence[BokPreparedReplacement] = synchronized {
+    (key, _profile_registry) match {
+      case (Some(profilekey), Some(registry)) =>
+        registry.prepareAdmission(profilekey, normalized, expected)
+          .map(x => BokPreparedReplacement(_replacement_revision, Some(registry -> x)))
+      case (None, None) if expected.isEmpty =>
+        Consequence.success(BokPreparedReplacement(_replacement_revision, None))
+      case _ => Consequence.stateInvalid("The BoK profile registry changed during source replacement")
+    }
+  }
+
+  private[bok] def commitReplacement(
+    prepared: BokPreparedReplacement,
+    publication: BokFederationPublication,
+    normalized: NormalizedBokSource
+  ): Consequence[BokProfileAdmission] = synchronized {
+    if (prepared.revision != _replacement_revision)
+      Consequence.stateInvalid("The BoK replacement changed while this candidate was prepared")
+    else (prepared.registry, _profile_registry) match {
+      case (Some((registry, admission)), Some(current)) if registry eq current =>
+        registry.commitPrepared(admission, publication) {
+          _catalog.commit(publication, normalized, Some(admission.attribution))
+        }.map { result =>
+          if (result.admitted) _replacement_revision += 1
+          result
+        }
+      case (None, None) if publication.state.trim.toLowerCase != "complete" =>
+        Consequence.success(BokProfileAdmission(false, None))
+      case (None, None) =>
+        if (_catalog.commit(publication, normalized, None)) {
+          _replacement_revision += 1
+          Consequence.success(BokProfileAdmission(true, None))
+        }
+        else Consequence.stateInvalid("The BoK catalog refused the replacement")
+      case _ => Consequence.stateInvalid("The BoK profile registry changed during source replacement")
+    }
+  }
 
   private[bok] def loadReplacementSource(
     context: ExecutionContext,
@@ -553,11 +606,12 @@ final class BokPrimaryComponent(
           val coordinator = new BokStartupBootstrapCoordinator(_replacement_service)
           val result = try {
             coordinator.runC(
-              logic.executionContext(),
+              injectedBootstrapContext.getOrElse(logic.executionContext()),
               this,
               configuration.profiles,
               context.deadline,
-              context.cancellation
+              context.cancellation,
+              configuration.reviewed
             )
           } catch {
             case _: Throwable =>

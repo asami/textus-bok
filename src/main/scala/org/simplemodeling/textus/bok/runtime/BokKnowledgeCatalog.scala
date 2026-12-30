@@ -9,7 +9,8 @@ import org.simplemodeling.textus.bok.value.*
  * admitted publication.
  *
  * @since   Jul. 21, 2026
- * @version Sep. 10, 2026
+ *  version Sep. 10, 2026
+ * @version Dec. 30, 2026
  * @author  ASAMI, Tomoharu
  */
 final class BokKnowledgeCatalog {
@@ -439,7 +440,7 @@ final class BokKnowledgeCatalog {
 
   private def _selected_sources(selection: ResolvedBokSelection): Vector[NormalizedBokSource] =
     _resident_scopes.toVector
-      .filter { case (_, entry) => _matches_selection(entry.normalizedsource, selection) }
+      .filter { case (_, entry) => _matches_selection(entry, selection) }
       .sortBy { case (scope, entry) => (
         scope.sourceid,
         scope.datasetid,
@@ -448,10 +449,13 @@ final class BokKnowledgeCatalog {
       .map { case (_, entry) => entry.normalizedsource }
 
   private def _matches_selection(
-    source: NormalizedBokSource,
+    entry: ResidentEntry,
     selection: ResolvedBokSelection
   ): Boolean =
-    selection.memberProfiles.exists(_matches_resolved(source, _))
+    selection.memberProfiles.exists { resolved =>
+      _matches_resolved(entry.normalizedsource, resolved) &&
+        entry.profileattribution.forall(_ == resolved)
+    }
 
   private def _matches_resolved(source: NormalizedBokSource, resolved: ResolvedBokProfile): Boolean =
     source.source.datasetId == resolved.datasetId &&

@@ -12,7 +12,8 @@ import org.simplemodeling.textus.bok.value.{BokEvidence, BokKnowledgeSource}
  * Private deterministic bindings from BoK profile identities to admitted generations.
  *
  * @since   Aug. 14, 2026
- * @version Sep. 8, 2026
+ *  version Sep.  8, 2026
+ * @version Dec. 30, 2026
  * @author  ASAMI, Tomoharu
  */
 private[bok] enum BokProfileKind(val selectionName: String) {
@@ -475,6 +476,13 @@ private[bok] enum ResolvedBokSelection {
  * after registry admission and is the same evidence projected by public read
  * selection; no binding resource is exposed here.
  */
+private[bok] final case class BokPreparedAdmission(
+  key: BokProfileKey,
+  binding: BokProfileBinding,
+  revision: Long,
+  attribution: ResolvedBokProfile
+)
+
 private[bok] final case class BokProfileAdmission(
   admitted: Boolean,
   attribution: Option[ResolvedBokProfile]
@@ -561,6 +569,7 @@ private[bok] final class BokProfileRegistry private (
 
   private var _entries = initialBindings.view.mapValues(x => Entry(x, None)).toMap
   private var _catalogs = initialCatalogs
+  private var _revision = 0L
 
   def configure(configuration: BokProfileRegistryConfiguration): Consequence[Unit] = synchronized {
     BokProfileRegistry.validatedConfiguration(configuration).map { configuration =>
@@ -571,6 +580,7 @@ private[bok] final class BokProfileRegistry private (
         key -> Entry(binding, admitted)
       }
       _catalogs = configuration.catalogs
+      _revision += 1
     }
   }
 
@@ -607,6 +617,56 @@ private[bok] final class BokProfileRegistry private (
     }
   }
 
+  def prepareAdmission(
+    key: BokProfileKey,
+    normalized: NormalizedBokSource,
+    expected: Option[ResolvedBokProfile]
+  ): Consequence[BokPreparedAdmission] = synchronized {
+    _entry(key).flatMap { entry =>
+      val source = normalized.source
+      val attribution = ResolvedBokProfile(
+        key.kind.selectionName, key.projectId.map(_.value), source.datasetId,
+        source.sourceId, source.generation, entry.binding.evidence
+      )
+      if (entry.binding.source != source)
+        BokProfileResolutionFailure.failure(BokProfileResolutionFailure.ConflictingSelection, Some(key),
+          "The candidate does not match the configured logical source")
+      else if (!entry.binding.freshnessPolicy.accepts(source.generation))
+        BokProfileResolutionFailure.failure(BokProfileResolutionFailure.Stale, Some(key),
+          "The candidate does not satisfy the configured freshness policy")
+      else if (expected.exists(_ != attribution) || expected.exists { pin =>
+        !pin.evidence.sourceVersion.exists(_.value == source.generation.value)
+      })
+        BokProfileResolutionFailure.failure(BokProfileResolutionFailure.ConflictingSelection, Some(key),
+          "The candidate does not match the reviewed selection")
+      else
+        Consequence.success(BokPreparedAdmission(key, entry.binding, _revision, attribution))
+    }
+  }
+
+  def commitPrepared(
+    prepared: BokPreparedAdmission,
+    publication: BokFederationPublication
+  )(commit: => Boolean): Consequence[BokProfileAdmission] = synchronized {
+    _entry(prepared.key).flatMap { entry =>
+      if (_revision != prepared.revision || (entry.binding ne prepared.binding))
+        BokProfileResolutionFailure.failure(BokProfileResolutionFailure.Stale, Some(prepared.key),
+          "The profile changed while replacement was prepared")
+      else if (_normalize(publication.state) != "complete")
+        Consequence.success(BokProfileAdmission(false, None))
+      else if (!commit)
+        Consequence.stateInvalid("The BoK catalog refused the replacement")
+      else {
+        val attribution = prepared.attribution
+        val admitted = AdmittedGeneration(attribution.datasetId, attribution.sourceId,
+          attribution.generation, attribution.evidence)
+        _entries = _entries.updated(prepared.key, entry.copy(admitted = Some(admitted)))
+        _revision += 1
+        Consequence.success(BokProfileAdmission(true, Some(attribution)))
+      }
+    }
+  }
+
   def admit(
     key: BokProfileKey,
     publication: BokFederationPublication,
@@ -630,6 +690,7 @@ private[bok] final class BokProfileRegistry private (
           entry.binding.evidence
         )
         _entries = _entries.updated(key, entry.copy(admitted = Some(admitted)))
+        _revision += 1
         Consequence.success(true)
       }
     }

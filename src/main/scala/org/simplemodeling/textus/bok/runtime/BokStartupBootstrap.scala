@@ -7,7 +7,8 @@ import org.goldenport.cncf.context.ExecutionContext
 import org.goldenport.configuration.{ConfigurationValue, ResolvedConfiguration}
 import org.goldenport.record.Record
 import org.simplemodeling.textus.bok.impl.BokPrimaryComponent
-import org.simplemodeling.textus.bok.value.BokKnowledgeSource
+import org.simplemodeling.textus.bok.value.{BokEvidence, BokKnowledgeSource}
+import org.simplemodeling.textus.bok.datatype.{BokDatasetId, BokSourceId, BokSourceGeneration}
 
 /**
  * The private, logical-profile portion of the Phase 8 startup contract.
@@ -16,12 +17,14 @@ import org.simplemodeling.textus.bok.value.BokKnowledgeSource
  * not load a source, publish a generation, or invoke a component lifecycle
  * hook; those responsibilities belong to later Phase 8 slices.
  *
- * @since   Sep. 8, 2026
- * @version Sep. 10, 2026
+ * @since   Sep.  8, 2026
+ *  version Sep. 10, 2026
+ * @version Dec. 30, 2026
  * @author  ASAMI, Tomoharu
  */
 private[bok] final case class BokStartupBootstrapConfiguration(
-  profiles: Vector[BokProfileKey]
+  profiles: Vector[BokProfileKey],
+  reviewed: Vector[(BokProfileKey, ResolvedBokProfile)] = Vector.empty
 )
 
 private[bok] object BokStartupBootstrapConfiguration {
@@ -41,9 +44,9 @@ private[bok] object BokStartupBootstrapConfiguration {
     _configuration_value(configuration) match {
       case Consequence.Success(None) => Consequence.success(None)
       case Consequence.Success(Some(ConfigurationValue.ObjectValue(values))) =>
-        if (values.keySet != Set(_profiles_key))
+        if (!values.keySet.subsetOf(Set(_profiles_key, "reviewed")) || !values.contains(_profiles_key))
           _invalid_selection(
-            s"The BoK startup bootstrap configuration must contain only '$_profiles_key'"
+            s"The BoK startup bootstrap configuration requires '$_profiles_key' and optionally accepts 'reviewed'"
           )
         else
           createC(_record(values)).map(Some(_))
@@ -56,15 +59,17 @@ private[bok] object BokStartupBootstrapConfiguration {
    * Decodes the object body while retaining declaration order in `profiles`.
    */
   def createC(record: Record): Consequence[BokStartupBootstrapConfiguration] =
-    if (record.keySet != Set(_profiles_key))
+    if (!record.keySet.subsetOf(Set(_profiles_key, "reviewed")) || !record.keySet.contains(_profiles_key))
       _invalid_selection(
-        s"The BoK startup bootstrap configuration must contain only '$_profiles_key'"
+        s"The BoK startup bootstrap configuration requires '$_profiles_key' and optionally accepts 'reviewed'"
       )
     else
       record.getVector(_profiles_key) match {
         case Some(values) if values.nonEmpty =>
-          _sequence(values.map(_profile_key)).flatMap(_unique)
-            .map(BokStartupBootstrapConfiguration.apply)
+          for {
+            keys <- _sequence(values.map(_profile_key)).flatMap(_unique)
+            reviewed <- _reviewed(record, keys)
+          } yield BokStartupBootstrapConfiguration(keys, reviewed)
         case Some(_) =>
           _invalid_selection(
             s"The BoK startup bootstrap $_profiles_key collection must not be empty"
@@ -74,6 +79,58 @@ private[bok] object BokStartupBootstrapConfiguration {
             s"The BoK startup bootstrap $_profiles_key collection is required"
           )
       }
+
+  private def _reviewed(
+    record: Record,
+    keys: Vector[BokProfileKey]
+  ): Consequence[Vector[(BokProfileKey, ResolvedBokProfile)]] =
+    if (!record.keySet.contains("reviewed")) Consequence.success(Vector.empty)
+    else record.getVector("reviewed") match {
+      case Some(values) if values.nonEmpty =>
+        _sequence(values.map(_reviewed_pin)).flatMap { pins =>
+          if (pins.map(_._1).distinct.size != pins.size || pins.exists(x => !keys.contains(x._1)))
+            _invalid_selection("Reviewed pins must uniquely name configured bootstrap selectors")
+          else Consequence.success(pins)
+        }
+      case _ => _invalid_selection("Reviewed pins must be a nonempty collection")
+    }
+
+  private def _reviewed_pin(value: Any): Consequence[(BokProfileKey, ResolvedBokProfile)] =
+    value match {
+      case record: Record =>
+        val required = Set("selector", "profile", "sourceId", "datasetId", "generation", "sourceVersion", "evidence")
+        if (!required.subsetOf(record.keySet) || !record.keySet.subsetOf(required + "projectId"))
+          _invalid_selection("A reviewed pin must contain its complete identity")
+        else for {
+          selector <- _required_pin_string(record, "selector")
+          key <- _profile_key(selector)
+          profile <- _required_pin_string(record, "profile")
+          project <- record.getAny("projectId") match {
+            case None if !record.keySet.contains("projectId") => Consequence.success(None)
+            case Some(x: String) if x.nonEmpty && x == x.trim => Consequence.success(Some(x))
+            case _ => _invalid_selection("The reviewed projectId is invalid")
+          }
+          source <- _required_pin_string(record, "sourceId")
+          dataset <- _required_pin_string(record, "datasetId")
+          generation <- _required_pin_string(record, "generation")
+          version <- _required_pin_string(record, "sourceVersion")
+          evidence <- record.getAny("evidence") match {
+            case Some(x: BokEvidence) => Consequence.success(x)
+            case Some(x: Record) => BokEvidence.createC(x)
+            case _ => _invalid_selection("The reviewed evidence is invalid")
+          }
+          _ <- if (evidence.sourceVersion.exists(_.value == version)) Consequence.unit
+               else _invalid_selection("The reviewed source version and evidence disagree")
+        } yield key -> ResolvedBokProfile(profile, project, BokDatasetId(dataset), BokSourceId(source),
+          BokSourceGeneration(generation), evidence)
+      case _ => _invalid_selection("A reviewed pin must be an object")
+    }
+
+  private def _required_pin_string(record: Record, name: String): Consequence[String] =
+    record.getAny(name) match {
+      case Some(value: String) if value.nonEmpty && value == value.trim => Consequence.success(value)
+      case _ => _invalid_selection(s"The reviewed $name is required")
+    }
 
   private def _profile_key(value: Any): Consequence[BokProfileKey] =
     value match {
@@ -185,23 +242,26 @@ private[bok] final class BokKnowledgeSourceReplacementService(
   def replaceBootstrap(
     component: BokPrimaryComponent,
     context: ExecutionContext,
-    key: BokProfileKey
+    key: BokProfileKey,
+    expected: Option[ResolvedBokProfile] = None
   ): Consequence[BokKnowledgeSourceReplacementResult] =
     component.loadConfiguredReplacementSource(context, key).flatMap { normalized =>
-      _replace(component, context, Some(key), normalized)
+      _replace(component, context, Some(key), normalized, expected)
     }
 
   private def _replace(
     component: BokPrimaryComponent,
     context: ExecutionContext,
     key: Option[BokProfileKey],
-    normalized: NormalizedBokSource
-  ): Consequence[BokKnowledgeSourceReplacementResult] =
+    normalized: NormalizedBokSource,
+    expected: Option[ResolvedBokProfile] = None
+  ): Consequence[BokKnowledgeSourceReplacementResult] = component.synchronized {
     for {
+      prepared <- component.prepareReplacement(key, normalized, expected)
       publication <- component.completeReplacement(normalized)(using context)
-      admission <- component.admitReplacementWithAttribution(key, publication, normalized)
-      _ = commitIfAdmitted(admission, publication, normalized)
+      admission <- component.commitReplacement(prepared, publication, normalized)
     } yield BokKnowledgeSourceReplacementResult(key, normalized, publication, admission)
+  }
 
   private[bok] def commitIfAdmitted(
     admission: BokProfileAdmission,
@@ -258,9 +318,10 @@ private[bok] final class BokStartupBootstrapCoordinator(
     component: BokPrimaryComponent,
     profiles: Vector[BokProfileKey],
     deadline: Instant,
-    cancellation: ComponentActivationCancellation
+    cancellation: ComponentActivationCancellation,
+    reviewed: Vector[(BokProfileKey, ResolvedBokProfile)] = Vector.empty
   ): Consequence[Unit] =
-    _run(context, component, profiles, deadline, cancellation, 0)
+    _run(context, component, profiles, deadline, cancellation, reviewed, 0)
 
   private def _run(
     context: ExecutionContext,
@@ -268,6 +329,7 @@ private[bok] final class BokStartupBootstrapCoordinator(
     profiles: Vector[BokProfileKey],
     deadline: Instant,
     cancellation: ComponentActivationCancellation,
+    reviewed: Vector[(BokProfileKey, ResolvedBokProfile)],
     index: Int
   ): Consequence[Unit] =
     if (index >= profiles.size)
@@ -280,7 +342,7 @@ private[bok] final class BokStartupBootstrapCoordinator(
           _failure(category)
         case None =>
           val publisher = injectedPublication.getOrElse(
-            (ctx, target, profile) => _publish(ctx, target, profile)
+            (ctx, target, profile) => _publish(ctx, target, profile, reviewed.find(_._1 == profile).map(_._2))
           )
           val publication = try {
             Some(publisher(context, component, key))
@@ -308,7 +370,7 @@ private[bok] final class BokStartupBootstrapCoordinator(
                   _failure("admission-rejected")
                 case None =>
                   _record(_diagnostic(result, "complete", "complete"))
-                  _run(context, component, profiles, deadline, cancellation, index + 1)
+                  _run(context, component, profiles, deadline, cancellation, reviewed, index + 1)
               }
           }
       }
@@ -317,9 +379,10 @@ private[bok] final class BokStartupBootstrapCoordinator(
   private def _publish(
     context: ExecutionContext,
     component: BokPrimaryComponent,
-    key: BokProfileKey
+    key: BokProfileKey,
+    expected: Option[ResolvedBokProfile]
   ): Consequence[BokKnowledgeSourceReplacementResult] =
-    replacementService.replaceBootstrap(component, context, key)
+    replacementService.replaceBootstrap(component, context, key, expected)
 
   private def _terminal_category(
     deadline: Instant,

@@ -1,6 +1,6 @@
 # Reviewed Edition Recovery and Commons Inventory
 
-Status: owner inventory prepared for CD-BOK-01; joint CD-COM-01 acceptance is pending. This document separates the released package contract, local Commons prototype observations and proposed deployment requirements. The repository base is `092cb68d9099ab2c82dad3c87b2e79910c9f141f`.
+Status: CD-COM-01 revision 2 accepted for isolated synthetic verification; connected deployment acceptance remains pending. This document separates the released package contract, local Commons prototype observations and proposed deployment requirements. The repository base is `092cb68d9099ab2c82dad3c87b2e79910c9f141f`.
 
 ## Edition and reopen contract
 
@@ -27,8 +27,8 @@ and the durable owner must identify and evidence each operation's enforcement.
 
 ## Joint inventory handoff
 
-**State:** prepared for CD-COM-01; joint acceptance and the exact selected
-Commons release/runtime configuration remain pending. The retained
+**State:** the revision 2 packet and its selected configuration were accepted
+for isolated synthetic verification; production selection remains unconfirmed. The retained
 `target/formal-car-release/public-check/textus-bok-0.1.1.car` has SHA-256
 `22de306e2a54edf7ac922a12154cd3bf9c9f30b57e63469928fb508e5dfc978c`, matching
 its retained checksum. Its component API descriptor identifies
@@ -82,12 +82,62 @@ producer confirmation for every route.
 | Commons: prototype/release comparison | Local matching and Web observations exist, but do not prove compatibility with the retained 0.1.1 package. Supply sanitized per-route request/result comparisons, source-version provenance, bounds handling and any missing capabilities. |
 | Commons and deployed durable owner | The local prototype owns a POSIX selection pointer and digest-pinned edition inputs; production ownership, immutable input identities, configuration and reproducibility remain to be agreed and evidenced. |
 | Commons and authorization owners | Supply operation-specific authentication, Authority, review, publication selection, adoption and admission decisions and enforcement evidence. |
-| Commons CD-COM-01 and independent reviewer | No joint acceptance or independent review is recorded. Supply sanitized acceptance and review locators before CD-BOK-02 implementation effects. BoK may complete its own inventory after its checks and independent review, with these gaps recorded; this does not imply CD-COM-01 acceptance. |
+| Commons and independent reviewer | Revision 2 was accepted and reviewed for isolated synthetic verification as recorded below. Connected configuration and deployment acceptance remain open. |
 
 Track only synthetic examples and sanitized logical evidence locators in Git.
 Carry the accepted identity and configuration unchanged into CD-BOK-02 synthetic
 qualification and CD-BOK-03 team Web comparison. Local compile/test results
 cannot substitute for producer, consumer, owner or restart evidence.
+
+## Accepted isolated scope and qualification
+
+Commons and BoK agreed the independently reviewed CD-COM-01 revision 2 packet
+for isolated synthetic verification. Its manifest SHA-256 is
+`3a2c9dae4c3e7e58eae2b2e2292c0f05ed6e64f5aaf2ce6c916e414ad5fe0e3e`;
+the attributable joint decisions are retained at
+`target/sm-workflow/tasks/phase-11-01a2c067/commons-isolated-agreement/joint-owner-agreement-r2.json`.
+Commons owns the synthetic selection and immutable fixture inputs. The packet
+binds BoK 0.1.1, SIE 0.2.0, Scraper 0.1.4 and CNCF 0.5.11; source version
+for result evidence is generation-derived because the released selection shape
+has no independent source-version field. This decision does not select a
+production owner or authorize a production cutover.
+
+The R6 rev3 manifest SHA-256
+`1dbf8f151dfb4e6a36ef3b26727269e124280869a7e98023376da6e987294a95`
+was independently reviewed before both owners approved one isolated execution.
+The retained decisions and termination are in
+`target/sm-workflow/tasks/phase-11-01a2c067/commons-isolated-agreement/runner-r6-joint-run-approval.json`
+and `target/sm-workflow/tasks/phase-11-01a2c067/commons-isolated-agreement/runner-r6-qualification-outcome.json`.
+The one execution exited 0. The sanitized observations at
+`target/sm-workflow/tasks/phase-11-01a2c067/isolated-runner-r6-rev3/runs/qualification/observations.json`
+record baseline, fresh cold and later-draft reads with the same project, source,
+dataset, generation and selection evidence. The warm-failed case retained that
+view. Wrong generation initialized and activated but its three reads were
+refused as stale; missing source failed publication and its reads were refused
+as unavailable. Four unauthorized requests per case were denied before
+dispatch. The run used the unchanged public CARs, an isolated synthetic native
+authentication provider and task-local runner support, with no production
+change. Earlier R3–R5 attempts failed and remain retained separately.
+
+This is evidence for the exercised synthetic cases, not a proof of every pin
+field or deployed recovery. Local changes introduce an optional independent
+reviewed pin at startup and prepare registry admission before publication.
+A catalog refusal or stale prepared candidate is intended to leave the previous
+registry view unchanged; attributed reads require the complete resident
+attribution. Authored specifications cover configured activation, pin field
+variation, a component-level catalog refusal followed by a matching commit,
+stale admission, cold missing-resource activation, a separately readable draft,
+and direct and catalog-member read filters. For candidate tree
+`51fd7609d82a8db0ec2ada0d223d47b8bb37c45b`, `compile` and `test-admission`
+passed, as recorded by
+`539e4cf3b5ecd640de93b16b857717dd:ordered-validation:169:validation`.
+Admission ran three cases across two suites; it did not establish execution of
+the new startup recovery and attribution cases. Focused execution of
+`BokStartupBootstrapSpec` and `BokKnowledgeCatalogSpec` and independent Step
+review remain pending. The local activation fixture injects isolated resource access;
+it does not establish connected runtime behavior. In particular, the
+local changes do not establish connected team Web behavior, formal Information
+admission or production authorization.
 
 ## Local recovery and deployment evidence
 

@@ -24,7 +24,8 @@ A logical profile and resident state do not identify an immutable edition. The
 Commons prototype uses a private selection pointer and digest-pinned inputs;
 the deployed durable reference, owner and configuration remain unresolved.
 Local prototype and MacBook Air restart evidence is recorded in the recovery
-specification. Joint inventory acceptance, qualification on the selected release
-and deployed team Web verification remain open. Phase checks are `compile`
+specification. Commons and BoK accepted the revision 2 inventory for isolated
+synthetic verification, and the R6 rev3 run completed on the selected release.
+The deployed owner and connected team Web verification remain open. Phase checks are `compile`
 and `test`; each step retains `compile` and `test-admission`. Their results
 must be recorded separately from release and consumer evidence.
