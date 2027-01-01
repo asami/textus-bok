@@ -3,8 +3,8 @@ kind: car
 namespace: org.simplemodeling.textus
 id: Bok
 artifactId: textus-bok
-recommended: 0.1.1
-latestStable: 0.1.1
+recommended: 1.0.0
+latestStable: 1.0.0
 status: active
 aliases: []
 tags: []
@@ -34,3 +34,15 @@ versions:
         excluded: []
         tested:
           - 0.5.11
+  - version: 1.0.0
+    channel: stable
+    status: active
+    component: org.simplemodeling.textus.Bok
+    publishedAt: 2027-01-01T10:15:55.989025+09:00
+    file: repository/car/org/simplemodeling/textus/textus-bok/1.0.0/textus-bok-1.0.0.car
+    runtime:
+      cncf:
+        minimum: 1.0.0
+        excluded: []
+        tested:
+          - 1.0.0

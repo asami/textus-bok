@@ -66,8 +66,8 @@ lazy val root = {
     cozyGeneratorBackend := "cozy",
     cozyTargetDir := (Compile / sourceManaged).value / "scala",
     cozyCarDependencies ++= Seq(
-      CarDependency("org.simplemodeling.textus", "SemanticIntegrationEngine", "0.2.0"),
-      CarDependency("org.simplemodeling.textus", "Scraper", "0.1.4")
+      CarDependency("org.simplemodeling.textus", "SemanticIntegrationEngine", "1.0.0"),
+      CarDependency("org.simplemodeling.textus", "Scraper", "1.0.0")
     ),
     Test / unmanagedJars ++= {
       val runtimeJars = cozyResolvedCarRuntimeJars.value

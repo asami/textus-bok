@@ -1,15 +1,15 @@
 subsystem: textus-bok
-version: 0.1.1
+version: 1.0.0
 components:
   - namespace: org.simplemodeling.textus
     id: Bok
-    version: 0.1.1
+    version: 1.0.0
   - namespace: org.simplemodeling.textus
     id: SemanticIntegrationEngine
-    version: 0.2.0
+    version: 1.0.0
   - namespace: org.simplemodeling.textus
     id: Scraper
-    version: 0.1.4
+    version: 1.0.0
 config:
   textus.subsystem.user-mode: standalone
   textus.resource.read.max-bytes: "134217728"
